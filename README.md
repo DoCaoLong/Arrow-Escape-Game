@@ -38,7 +38,7 @@ tests/engine.test.mjs   Kiểm thử Node.js
 
 ## Game
 
-- 400 level mỗi chế độ, mở khóa ngay. Easy bàn dọc 9:16; Medium giới hạn chiều rộng; Hard full viewport.
+- 400 level mỗi chế độ. Mở khóa tuần tự: Level N chỉ mở khi đã hoàn thành Level N-1 ở cùng chế độ (server chặn bằng 403). Easy bàn dọc 9:16; Medium giới hạn chiều rộng; Hard full viewport.
 - 5/3/1 mạng và 5/3/1 gợi ý theo chế độ. Level 1–99 có bàn theo hình (kim cương, tim, sao, tam giác, lục giác, tròn, chữ thập), 100–199 xen kẽ, từ 200 là lưới chữ nhật phủ kín.
 - Level 1–199 không khóa; 200–299 mật độ khóa thấp hơn; từ 300 tăng mạnh.
 - Random seed từ crypto Node.js, bố cục mới mỗi lần bắt đầu, so sánh bố cục lần liền trước khi chơi lại cùng level và mode.

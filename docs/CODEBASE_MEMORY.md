@@ -53,4 +53,5 @@ Next.js ^16 (App Router), React ^19.2, TypeScript ^5.9, Node >= 20.9. Test bằn
 - Hình bàn (`shapeFor` trong engine): level 1–99 luôn có hình (kim cương, tim, sao, tam giác, lục giác, tròn, chữ thập), 100–199 mỗi 3 màn, 200+ lưới chữ nhật đầy. Hình sinh bằng ghép domino tối đa (Kuhn) trong mask theo ô; `publicState.mask` chỉ là hình dạng, không lộ lời giải.
 - Client dự đoán va chạm (`predictBlock`, cùng luật `blocker`) và cập nhật bàn cục bộ ngay khi click; `moveQueue`/`pump()` gửi từng nước lên server theo thứ tự, `settle()` lấy số liệu server khi rảnh hoặc đồng bộ lại toàn bộ nếu lệch. Server vẫn quyết định.
 - Màn hình dạng level%4==0 (từ L8) có vài cổng khóa nhẹ; text khóa dựa vào `board.gates.length`, không còn dựa vào level>=200.
+- Mở khóa màn tuần tự theo `player.progress[mode]` (màn thắng cao nhất): mở tới progress+1. Server kiểm tra ở `start` (403), client (`unlockedUpTo`) chỉ để hiển thị/giới hạn.
 - F12 guard chỉ là deterrent, không phải lớp bảo mật.

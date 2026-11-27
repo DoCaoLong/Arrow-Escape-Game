@@ -2,6 +2,11 @@
 
 Chỉ ghi thay đổi **đã làm thật**, mới nhất ở trên. Format: `## YYYY-MM-DD — tiêu đề`, rồi tóm tắt, file chính, verify. Không ghi ý tưởng/kế hoạch (→ FEATURE_BACKLOG).
 
+## 2026-11-27 — Mở khóa màn tuần tự
+
+- Level N chỉ mở khi đã thắng Level N-1 cùng chế độ (`maxUnlocked`/`isUnlocked` trong `lib/server/limits.mjs`). Route `start` trả 403 nếu chưa mở; cache người chơi cập nhật progress ngay khi thắng. Client: lưới chọn màn hiện 🔒, ô nhập số báo chưa mở, URL/đổi chế độ tự giới hạn về màn đã mở.
+- Verify: 37/37 test; jsdom + server thật (in-memory): L2 bị 403 trước khi thắng, thắng L1 → L2 mở, L3 vẫn 403; picker 398 ô khóa.
+
 ## 2026-11-27 — Khóa ở màn hình dạng, click liên tục, mũi tên bay khỏi màn hình
 
 - Engine: màn hình dạng có level%4==0 (từ L8) có 1–2 cổng khóa nhẹ (factor .12).

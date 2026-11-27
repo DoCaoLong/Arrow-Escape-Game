@@ -225,3 +225,8 @@ body.dark .tool.hint{background:linear-gradient(180deg,#3f5a49,#33493b)!importan
 #board{min-width:0;min-height:0;max-width:100%;max-height:100%}
 /* Settings popup: wider */
 dialog:has(.set-mini){width:min(92vw,360px);padding:24px 22px}
+
+/* Locked levels */
+.level-grid button.locked{opacity:.45;cursor:not-allowed;font-size:13px;box-shadow:none!important;background:var(--bg)!important;transform:none!important}
+.jump-msg{min-height:0;margin:4px 0 0;color:var(--danger)!important;font-size:13px!important}
+.jump-msg:empty{display:none}

@@ -111,3 +111,15 @@ test("client prediction matches server blocker (pieces and gates) throughout a g
         }
     }
 });
+
+import { isUnlocked, maxUnlocked } from "../lib/server/limits.mjs";
+test("level unlocking: N opens only after clearing N-1", () => {
+    assert.equal(maxUnlocked({}, "easy"), 1);
+    assert.equal(isUnlocked({}, "easy", 1), true);
+    assert.equal(isUnlocked({}, "easy", 2), false);
+    assert.equal(isUnlocked({ easy: 5 }, "easy", 6), true);
+    assert.equal(isUnlocked({ easy: 5 }, "easy", 7), false);
+    assert.equal(isUnlocked({ easy: 5 }, "hard", 2), false);
+    assert.equal(maxUnlocked({ hard: 400 }, "hard"), 400);
+    assert.equal(isUnlocked({ easy: 3 }, "easy", 0), false);
+});

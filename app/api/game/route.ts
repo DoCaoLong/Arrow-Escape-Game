@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { transact, resume, snapshot, GameError } from "../../../lib/server/store.mjs";
 import { getRepo } from "../../../lib/server/repo.mjs";
-import { limitFor } from "../../../lib/server/limits.mjs";
+import { limitFor, isUnlocked } from "../../../lib/server/limits.mjs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "ae_session";
@@ -122,6 +122,11 @@ export async function POST(req: NextRequest) {
             });
             return rr;
         }
+        if (isStart && player && Number.isInteger(b.level) && !isUnlocked(player.progress, b.mode, b.level))
+            return NextResponse.json(
+                { error: "Màn này chưa mở khóa. Hãy hoàn thành màn trước." },
+                { status: 403, headers },
+            );
         const limitMs = isStart
             ? limitFor(await cachedLimits(repo), b.mode, b.level)
             : 0;
@@ -138,13 +143,17 @@ export async function POST(req: NextRequest) {
                 void repo
                     .setLast(player.token, st.mode, st.level)
                     .catch((e: unknown) => console.error("[api/game] setLast", e));
-            if (st.status === "won" && out.result?.removed)
+            if (st.status === "won" && out.result?.removed) {
+                // the cached player object is shared: update it so the next level unlocks immediately
+                player.progress ??= {};
+                player.progress[st.mode] = Math.max(player.progress[st.mode] ?? 0, st.level);
                 await repo.recordWin(player, {
                     mode: st.mode,
                     level: st.level,
                     timeMs: st.elapsedMs,
                     mistakes: st.mistakes,
                 });
+            }
             if (st.status === "playing" && b?.action !== "state")
                 persist(repo, player.token, snapshot(owner), st.mode, st.level);
             else if (st.status !== "playing") persist(repo, player.token, null);
