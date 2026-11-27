@@ -2,7 +2,7 @@
 # Deploy Arrow Escape (Next.js) on a Linux server.
 # Usage:  ./deploy.sh            (pull + install + test + build + restart)
 #         SKIP_TESTS=1 ./deploy.sh
-#         PORT=8080 APP_NAME=arrow-escape ./deploy.sh
+#         PORT=8080 APP_NAME=arrow-escape ./deploy.sh   (default port: 3217)
 #
 # Requirements on the server: Node.js >= 20.9, npm, pm2 (installed automatically if missing).
 # Create .env first (see .env.example): MONGODB_URI, MONGODB_DB, ADMIN_PASSWORD.
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 APP_NAME="${APP_NAME:-arrow-escape}"
-PORT="${PORT:-3000}"
+PORT="${PORT:-3217}"      # dedicated port for this project (change if it clashes with another app)
 BRANCH="${BRANCH:-}"          # empty = keep the current branch
 SKIP_TESTS="${SKIP_TESTS:-0}"
 
@@ -68,6 +68,16 @@ npm run build
 if ! command -v pm2 >/dev/null; then
   log "Installing pm2 (npm i -g pm2)"
   npm install -g pm2 || die "Could not install pm2 globally. Run: sudo npm i -g pm2"
+fi
+
+port_in_use() {
+  if command -v ss >/dev/null; then ss -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1\$"
+  elif command -v lsof >/dev/null; then lsof -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  else (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+  fi
+}
+if ! pm2 describe "$APP_NAME" >/dev/null 2>&1 && port_in_use "$PORT"; then
+  die "Port $PORT is already used by another process. Pick a free port: PORT=<free-port> ./deploy.sh"
 fi
 
 log "Starting $APP_NAME on port $PORT"
