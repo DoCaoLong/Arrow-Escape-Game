@@ -202,3 +202,11 @@ input,textarea{-webkit-user-select:text;user-select:text}
 svg,img{-webkit-user-drag:none;user-drag:none}
 .adm,.adm *{-webkit-user-select:text;user-select:text}
 .adm button{-webkit-user-select:none;user-select:none}
+
+/* Level picker: cleared levels are highlighted */
+.level-grid button.done{--b:#4cb944;--bd:#2c7f2c;background:linear-gradient(180deg,#8be36a,#4cb944)!important;color:#fff!important;box-shadow:0 3px 0 #2c7f2c}
+.level-grid button.done::after{content:"✓";font-size:10px;margin-left:2px}
+.level-grid button.current{outline:3px solid var(--ink);outline-offset:-3px}
+/* Smoother arrow animation rendering */
+.piece path.line,.piece polygon{will-change:transform}
+.piece{transition:color .25s}

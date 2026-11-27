@@ -12,6 +12,11 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "ae_player";
+async function withCleared(repo: Awaited<ReturnType<typeof getRepo>>, p: any) {
+    const pub: any = publicPlayer(p);
+    if (pub) pub.cleared = await repo.clearedLevels(p.nameKey);
+    return pub;
+}
 async function current(req: NextRequest) {
     const token = req.cookies.get(COOKIE)?.value;
     if (!token || !/^[a-f0-9]{48}$/.test(token)) return null;
@@ -19,7 +24,8 @@ async function current(req: NextRequest) {
 }
 export async function GET(req: NextRequest) {
     try {
-        return json({ player: publicPlayer(await current(req)) });
+        const p = await current(req);
+        return json({ player: p ? await withCleared(await getRepo(), p) : null });
     } catch {
         return fail(503, "Database unavailable");
     }
@@ -39,8 +45,9 @@ export async function POST(req: NextRequest) {
         const name = normalizeName(body.name);
         if (!name)
             return fail(400, "Tên 2–20 ký tự: chữ, số, khoảng trắng, _ . -");
-        const player = await (await getRepo()).loginPlayer(name);
-        const res = json({ player: publicPlayer(player) });
+        const repo = await getRepo();
+        const player = await repo.loginPlayer(name);
+        const res = json({ player: await withCleared(repo, player) });
         res.cookies.set(COOKIE, player.token, cookieOpts(req, 365 * 86400));
         return res;
     } catch {

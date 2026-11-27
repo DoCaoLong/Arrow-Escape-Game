@@ -8,6 +8,55 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const COOKIE = "ae_session";
 const headers = { "Cache-Control": "no-store, max-age=0" };
+
+// Hot-path latency: keep DB work off the move request. Player docs and limits are cached briefly,
+// and session snapshots are written in the background (coalesced, in order, per player).
+type Repo = Awaited<ReturnType<typeof getRepo>>;
+const G = globalThis as any;
+const players: Map<string, { at: number; doc: any }> = (G.__aePlayers ??= new Map());
+const limitsCache: { at: number; value: any } = (G.__aeLimits ??= { at: 0, value: null });
+const saving: Map<string, { running: boolean; next: any[] | null }> = (G.__aeSaving ??= new Map());
+async function cachedPlayer(repo: Repo, token: string) {
+    const hit = players.get(token);
+    if (hit && Date.now() - hit.at < 60_000) return hit.doc;
+    const doc = await repo.getPlayerByToken(token);
+    if (doc) {
+        if (players.size > 2000) players.clear();
+        players.set(token, { at: Date.now(), doc });
+    } else players.delete(token);
+    return doc;
+}
+async function cachedLimits(repo: Repo) {
+    if (!limitsCache.value || Date.now() - limitsCache.at > 5_000) {
+        limitsCache.value = await repo.getLimits();
+        limitsCache.at = Date.now();
+    }
+    return limitsCache.value;
+}
+function persist(repo: Repo, token: string, data: string | null, mode?: string, level?: number) {
+    let q = saving.get(token);
+    if (!q) saving.set(token, (q = { running: false, next: null }));
+    q.next = [data, mode, level];
+    if (q.running) return;
+    q.running = true;
+    const queue = q;
+    void (async () => {
+        try {
+            while (queue.next) {
+                const [d, m, l] = queue.next;
+                queue.next = null;
+                try {
+                    await repo.saveSession(token, d, m, l);
+                } catch (e) {
+                    console.error("[api/game] saveSession", e);
+                }
+            }
+        } finally {
+            queue.running = false;
+            if (!queue.next) saving.delete(token);
+        }
+    })();
+}
 export async function POST(req: NextRequest) {
     if (req.headers.get("sec-fetch-site") === "cross-site")
         return NextResponse.json(
@@ -42,7 +91,7 @@ export async function POST(req: NextRequest) {
         const pToken = req.cookies.get("ae_player")?.value;
         const player =
             pToken && /^[a-f0-9]{48}$/.test(pToken)
-                ? await repo.getPlayerByToken(pToken)
+                ? await cachedPlayer(repo, pToken)
                 : null;
         const b = body as { action?: unknown; level?: number; mode?: string };
         const isStart = b?.action === "start";
@@ -52,7 +101,10 @@ export async function POST(req: NextRequest) {
                 { status: 401, headers },
             );
         if (b?.action === "resume") {
-            const r = resume(owner, player!.token, player!.saved);
+            // resume needs the freshest saved snapshot: bypass the cache and drop the stale entry
+            const fresh = await repo.getPlayerByToken(player!.token);
+            players.delete(player!.token);
+            const r = fresh ? resume(owner, fresh.token, fresh.saved) : null;
             if (!r)
                 return NextResponse.json(
                     { error: "Không có tiến trình đã lưu" },
@@ -71,7 +123,7 @@ export async function POST(req: NextRequest) {
             return rr;
         }
         const limitMs = isStart
-            ? limitFor(await repo.getLimits(), b.mode, b.level)
+            ? limitFor(await cachedLimits(repo), b.mode, b.level)
             : 0;
         const out = transact(owner, body, Date.now(), {
             limitMs,
@@ -82,7 +134,10 @@ export async function POST(req: NextRequest) {
         };
         if (player) {
             const st = out.state;
-            if (isStart) await repo.setLast(player.token, st.mode, st.level);
+            if (isStart)
+                void repo
+                    .setLast(player.token, st.mode, st.level)
+                    .catch((e: unknown) => console.error("[api/game] setLast", e));
             if (st.status === "won" && out.result?.removed)
                 await repo.recordWin(player, {
                     mode: st.mode,
@@ -91,14 +146,8 @@ export async function POST(req: NextRequest) {
                     mistakes: st.mistakes,
                 });
             if (st.status === "playing" && b?.action !== "state")
-                await repo.saveSession(
-                    player.token,
-                    snapshot(owner),
-                    st.mode,
-                    st.level,
-                );
-            else if (st.status !== "playing" && player.saved)
-                await repo.saveSession(player.token, null);
+                persist(repo, player.token, snapshot(owner), st.mode, st.level);
+            else if (st.status !== "playing") persist(repo, player.token, null);
         }
         const response = NextResponse.json(out, { headers });
         response.cookies.set(COOKIE, owner, {
