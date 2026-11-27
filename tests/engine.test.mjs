@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSession, publicState, blocker, applyAction, findMovable} from '../lib/server/engine.mjs';
+import {transact, GameError} from '../lib/server/store.mjs';
+import {randomBytes} from 'node:crypto';
+const owner=()=>randomBytes(24).toString('hex');
+function verify(s){
+ const occupied=new Set();for(const p of s.board.pieces){for(let i=0;i<p.path.length;i++){const [x,y]=p.path[i];assert(x>=0&&x<s.board.w&&y>=0&&y<s.board.h);const k=`${x},${y}`;assert(!occupied.has(k));occupied.add(k);if(i)assert.equal(Math.abs(x-p.path[i-1][0])+Math.abs(y-p.path[i-1][1]),1);}}
+ assert.equal(occupied.size,s.board.w*s.board.h);
+ while(s.active.size){const p=findMovable(s);assert(p,'Deadlock');const r=applyAction(s,'move',p.id);assert.equal(r.removed,true);}
+ assert.equal(s.status,'won');assert.equal(s.gates.size,0);
+}
+for(const mode of ['easy','medium','hard'])for(const level of [1,199,200,249,299,300,350,400])test(`${mode} L${level}: full grid and solvable`,()=>verify(createSession(owner(),level,mode,mode==='easy'?9/16:1.8)));
+test('portrait and ultrawide hard boards',()=>{for(const aspect of [.45,4])verify(createSession(owner(),300,'hard',aspect));});
+test('public snapshot excludes secret seed, original IDs and prerequisites',()=>{const s=createSession(owner(),300,'hard',1.8),p=publicState(s);assert(!('seed'in p));assert(!('owner'in p));assert(p.pieces.every(a=>/^[a-f0-9]{24}$/.test(a.id)));assert(p.gates.every(g=>!('pending'in g)&&!('first'in g)&&!('owners'in g)));});
+test('blocked action costs a life; gate keys mutate only on successful server moves',()=>{const s=createSession(owner(),300,'hard',1.8);const p=[...s.active.values()].find(p=>blocker(p,s.active,s.gates,s.board));assert(p);const before=JSON.stringify(publicState(s).gates);const result=applyAction(s,'move',p.id);assert(result.hit);assert.equal(s.hearts,0);assert.equal(s.status,'lost');assert.equal(JSON.stringify(publicState(s).gates),before);assert.throws(()=>applyAction(s,'move',p.id));});
+test('API transaction rejects foreign session, invalid values, stale revision, duplicate moves and forged win',()=>{const o=owner(),now=Date.now(),{state:s}=transact(o,{action:'start',mode:'easy',level:200,aspect:1},now);const params={id:s.id,revision:0};assert.throws(()=>transact(owner(),{action:'state',id:s.id},now),e=>e.status===404);assert.throws(()=>transact(o,{action:'win',...params},now),e=>e.status===400);assert.throws(()=>transact(o,{action:'start',mode:'easy',level:401,aspect:1},now),e=>e.status===400);assert.throws(()=>transact(o,{action:'move',...params,arrowId:'f'.repeat(24)},now),e=>e.status===400);const h=transact(o,{action:'hint',...params},now+200);assert.equal(h.state.hints,4);assert.throws(()=>transact(o,{action:'hint',...params},now+500),e=>e.status===409);assert.throws(()=>transact(o,{action:'move',id:s.id,revision:1,arrowId:h.result.hintId},now+201),e=>e.status===429);const m=transact(o,{action:'move',id:s.id,revision:1,arrowId:h.result.hintId,hearts:999,status:'won'},now+500);assert.equal(m.state.hearts,5);assert.equal(m.state.status,'playing');assert.equal(m.state.pieces.length,s.pieces.length-1);assert.throws(()=>transact(o,{action:'move',id:s.id,revision:2,arrowId:h.result.hintId},now+800),e=>e.status===400);});
+test('replay replaces session, randomizes board and rejects old session ID',()=>{const o=owner(),now=Date.now(),body={action:'start',mode:'easy',level:1,aspect:1};const a=transact(o,body,now).state,b=transact(o,body,now+500).state;assert.notEqual(a.id,b.id);const shape=s=>s.pieces.map(p=>JSON.stringify(p.path)).sort();assert.notDeepEqual(shape(a),shape(b));assert.throws(()=>transact(o,{action:'state',id:a.id},now+600),e=>e.status===404);});
