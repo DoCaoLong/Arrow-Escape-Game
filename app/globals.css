@@ -217,3 +217,7 @@ body.dark .tool.hint{background:linear-gradient(180deg,#3f5a49,#33493b)!importan
 .tool.hint svg{display:block}
 .tool.hint b{top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#4cb944;color:#fff;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 0 #2c7f2c}
 .tool.hint:disabled svg{filter:grayscale(1);opacity:.6}
+
+/* Escaping arrows fly across the whole screen (board area is not clipped) */
+.board-wrap{overflow:visible}
+.game header,.game footer,.status{position:relative;z-index:2}

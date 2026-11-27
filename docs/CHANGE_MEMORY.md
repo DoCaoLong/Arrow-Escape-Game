@@ -2,6 +2,12 @@
 
 Chỉ ghi thay đổi **đã làm thật**, mới nhất ở trên. Format: `## YYYY-MM-DD — tiêu đề`, rồi tóm tắt, file chính, verify. Không ghi ý tưởng/kế hoạch (→ FEATURE_BACKLOG).
 
+## 2026-11-27 — Khóa ở màn hình dạng, click liên tục, mũi tên bay khỏi màn hình
+
+- Engine: màn hình dạng có level%4==0 (từ L8) có 1–2 cổng khóa nhẹ (factor .12).
+- Client: click liên tục — dự đoán + cập nhật bàn cục bộ, hàng đợi gửi server tuần tự (cách nhau ≥150ms, đúng revision); lệch/lỗi/hết giờ thì đồng bộ lại khi hàng đợi rỗng. Mũi tên thoát bay hết màn hình (svg/board-wrap overflow visible khi không zoom).
+- Verify: 36/36 test; giải được 597 bàn L1–199 (93 có khóa); jsdom: click nhanh 3 vòng → thắng, server xác nhận.
+
 ## 2026-11-27 — Hình bàn cho màn đầu, nút gợi ý bóng đèn, click đi ngay
 
 - Engine: màn 1–99 (và 1/3 số màn 100–199) có hình dạng; test full-grid đổi sang `board.cells`. Client chỉ vẽ chấm trong hình. Nút gợi ý: ô vuông, bóng đèn xanh, badge số. Click mũi tên animate ngay theo dự đoán cục bộ; test đối chiếu với `blocker`.
