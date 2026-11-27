@@ -81,3 +81,33 @@ test("resume: live session keeps progress and excludes idle time; restored from 
     const next = transact(o2, { action: "state", id: state.id }, t + 90500);
     assert.equal(next.state.status, "playing");
 });
+import { createSession, publicState, blocker, applyAction } from "../lib/server/engine.mjs";
+// Mirrors predictBlock() in lib/client/game.mjs: it must agree with the server's blocker() on public data.
+function predict(state, p) {
+    const key = (x, y) => `${x},${y}`, edgeKey = (x, y, u, v) => [key(x, y), key(u, v)].sort().join("|");
+    const cells = new Map(), gates = new Map();
+    for (const q of state.pieces) for (const [x, y] of q.path) cells.set(key(x, y), q.id);
+    for (const g of state.gates) gates.set(edgeKey(g.x, g.y, g.u, g.v), g);
+    let [x, y] = p.path.at(-1);
+    while (x >= 0 && x < state.w && y >= 0 && y < state.h) {
+        const u = x + p.dx, v = y + p.dy, g = gates.get(edgeKey(x, y, u, v));
+        if (g) return { gate: g.id, x: (x + u) / 2, y: (y + v) / 2 };
+        const o = cells.get(key(u, v));
+        if (o && o !== p.id) return { id: o, x: u, y: v };
+        x = u; y = v;
+    }
+    return null;
+}
+test("client prediction matches server blocker (pieces and gates) throughout a game", () => {
+    for (const [mode, level] of [["easy", 1], ["medium", 250], ["hard", 350], ["hard", 400]]) {
+        const s = createSession(owner(), level, mode, mode === "easy" ? 9 / 16 : 1.8);
+        let steps = 0;
+        while (s.active.size && steps++ < 60) {
+            const st = publicState(s);
+            for (const p of st.pieces) assert.deepEqual(predict(st, p), blocker(s.active.get(p.id), s.active, s.gates, s.board), `${mode} L${level}`);
+            const movable = [...s.active.values()].find((q) => !blocker(q, s.active, s.gates, s.board));
+            assert.ok(movable);
+            applyAction(s, "move", movable.id);
+        }
+    }
+});
