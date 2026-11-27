@@ -6,7 +6,7 @@ import {randomBytes} from 'node:crypto';
 const owner=()=>randomBytes(24).toString('hex');
 function verify(s){
  const occupied=new Set();for(const p of s.board.pieces){for(let i=0;i<p.path.length;i++){const [x,y]=p.path[i];assert(x>=0&&x<s.board.w&&y>=0&&y<s.board.h);const k=`${x},${y}`;assert(!occupied.has(k));occupied.add(k);if(i)assert.equal(Math.abs(x-p.path[i-1][0])+Math.abs(y-p.path[i-1][1]),1);}}
- assert.equal(occupied.size,s.board.w*s.board.h);
+ assert.equal(occupied.size,s.board.cells??s.board.w*s.board.h);
  while(s.active.size){const p=findMovable(s);assert(p,'Deadlock');const r=applyAction(s,'move',p.id);assert.equal(r.removed,true);}
  assert.equal(s.status,'won');assert.equal(s.gates.size,0);
 }

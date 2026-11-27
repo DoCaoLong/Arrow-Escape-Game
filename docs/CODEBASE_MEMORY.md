@@ -50,4 +50,6 @@ Next.js ^16 (App Router), React ^19.2, TypeScript ^5.9, Node >= 20.9. Test bằn
 - Rate limit: 140 ms giữa move/hint, 300 ms giữa update/khởi tạo lại.
 - Random seed từ crypto Node.js; chơi lại cùng level/mode so sánh bố cục lần trước.
 - 400 level/mode; easy/medium/hard → 5/3/1 mạng và hint; khóa: level 1–199 không, 200–299 ít, 300+ nhiều.
+- Hình bàn (`shapeFor` trong engine): level 1–99 luôn có hình (kim cương, tim, sao, tam giác, lục giác, tròn, chữ thập), 100–199 mỗi 3 màn, 200+ lưới chữ nhật đầy. Hình sinh bằng ghép domino tối đa (Kuhn) trong mask theo ô; `publicState.mask` chỉ là hình dạng, không lộ lời giải.
+- Client dự đoán va chạm (`predictBlock`, cùng luật `blocker`) để animate ngay; server vẫn quyết định.
 - F12 guard chỉ là deterrent, không phải lớp bảo mật.

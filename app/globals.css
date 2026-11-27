@@ -210,3 +210,10 @@ svg,img{-webkit-user-drag:none;user-drag:none}
 /* Smoother arrow animation rendering */
 .piece path.line,.piece polygon{will-change:transform}
 .piece{transition:color .25s}
+
+/* Hint button: square tile with a green light bulb + green count badge */
+.tool.hint{width:54px!important;height:54px!important;min-width:0;padding:0!important;border-radius:16px!important;display:grid!important;place-items:center;gap:0;background:linear-gradient(180deg,#fff,#eef3ea)!important;box-shadow:0 3px 0 #cfd8c8,0 6px 12px #0002!important}
+body.dark .tool.hint{background:linear-gradient(180deg,#3f5a49,#33493b)!important;box-shadow:0 3px 0 #1b2a21,0 6px 12px #0003!important}
+.tool.hint svg{display:block}
+.tool.hint b{top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#4cb944;color:#fff;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 0 #2c7f2c}
+.tool.hint:disabled svg{filter:grayscale(1);opacity:.6}

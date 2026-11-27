@@ -2,6 +2,11 @@
 
 Chỉ ghi thay đổi **đã làm thật**, mới nhất ở trên. Format: `## YYYY-MM-DD — tiêu đề`, rồi tóm tắt, file chính, verify. Không ghi ý tưởng/kế hoạch (→ FEATURE_BACKLOG).
 
+## 2026-11-27 — Hình bàn cho màn đầu, nút gợi ý bóng đèn, click đi ngay
+
+- Engine: màn 1–99 (và 1/3 số màn 100–199) có hình dạng; test full-grid đổi sang `board.cells`. Client chỉ vẽ chấm trong hình. Nút gợi ý: ô vuông, bóng đèn xanh, badge số. Click mũi tên animate ngay theo dự đoán cục bộ; test đối chiếu với `blocker`.
+- Verify: 36/36 test; giải được 360 bàn (L1–120 × 3 mode); build pass; jsdom sim. Chưa xem trên trình duyệt thật.
+
 ## 2026-11-27 — deploy.sh
 
 - Thêm `deploy.sh` (git pull, npm ci, test, build, pm2 1 instance, health check). Chưa chạy trên server thật; chỉ kiểm tra cú pháp `bash -n`.
