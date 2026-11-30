@@ -2,6 +2,12 @@
 
 Chỉ ghi thay đổi **đã làm thật**, mới nhất ở trên. Format: `## YYYY-MM-DD — tiêu đề`, rồi tóm tắt, file chính, verify. Không ghi ý tưởng/kế hoạch (→ FEATURE_BACKLOG).
 
+## 2026-11-30 — Âm thanh + sửa nút gợi ý
+
+- `lib/client/sound.mjs`: hiệu ứng Web Audio tự tổng hợp (tap, whoosh, hit, key, hint, win, lose), bật/tắt trong Cài đặt (`localStorage ae-sound`).
+- Nút gợi ý: trước đây bị bỏ qua im lặng khi nước đi còn đang gửi; giờ chờ hàng đợi gửi xong và giữ khoảng cách ≥150ms (tránh 429).
+- Verify: 37/37 test; Chrome headless: gợi ý bấm 30ms sau nước đi vẫn tô sáng, bật/tắt âm thanh hoạt động. Chưa nghe thử âm thanh thật.
+
 ## 2026-11-27 — Mở khóa màn tuần tự
 
 - Level N chỉ mở khi đã thắng Level N-1 cùng chế độ (`maxUnlocked`/`isUnlocked` trong `lib/server/limits.mjs`). Route `start` trả 403 nếu chưa mở; cache người chơi cập nhật progress ngay khi thắng. Client: lưới chọn màn hiện 🔒, ô nhập số báo chưa mở, URL/đổi chế độ tự giới hạn về màn đã mở.
